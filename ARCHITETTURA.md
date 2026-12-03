@@ -240,17 +240,27 @@ export function flushResizeCallbacks()
 export function onResize(fn)     // -> unsubscribe
 ```
 
-Pipeline richiesta in `endScene()`:
-1. Bloom: copia della scena ridotta (1/4), `filter: blur(Npx)`, ricomposta con `'lighter'`.
-2. Aberrazione cromatica: due ricomposizioni del bloom con offset di 1-3 px tinte rosso/ciano
-   (`globalCompositeOperation = 'lighter'`, alpha bassa), intensità legata a shake e flash.
-3. Vignettatura (gradiente radiale cachato).
-4. Scanline (pattern cachato 1x4, ridisegnato solo al resize).
-5. Grana (pattern rumore cachato, scorrimento casuale per frame).
-6. Flash a schermo pieno.
+Pipeline in `endScene()` (allineata al codice il 2026-12-03; la versione precedente di questo
+contratto descriveva sei passate, tre delle quali non sono più dentro il canvas):
 
-Degrado automatico: se la media mobile del frame-time supera 22 ms per 2 s, abbassare di un livello
-(`autoQuality` 0→1→2) riducendo bloom/grana/aberrazione; risalire se torna sotto 13 ms per 4 s.
+1. **Bloom con soglia**: copia della scena ridotta (1/4), `filter: 'contrast(2.2) blur(Npx)'`,
+   ricomposta con `'lighter'`. La soglia è ciò che impedisce al bloom di risommare anche il
+   fondo: senza, un bloom è solo una copia sfocata dell'immagine risommata sopra sé stessa, e
+   il nero smette di essere nero.
+2. **Aberrazione cromatica**: due ricomposizioni del bloom con offset tinte rosso/ciano
+   (`globalCompositeOperation = 'lighter'`, alpha bassa), **solo** quando c'è impatto
+   (`punch > 0.02`). A riposo costava circa 6 ms a fotogramma per un fantasma di 0,77 px
+   che non si vede.
+3. **Flash** a schermo pieno.
+
+**Vignettatura, scanline e grana non stanno in `endScene()`**: sono tre layer CSS sopra il
+canvas. Erano tre passate a schermo pieno su contenuto *statico*, ridipinte 60 volte al secondo.
+
+Degrado automatico: il governatore lavora sulla **mediana** del frame-time — non sulla media
+mobile, che un solo stallo falsa per secondi — con soglie a 22 e 18,5 ms e due conferme di fila
+prima di muoversi. Degrada **prima gli effetti, poi la risoluzione**: abbassare la risoluzione è
+l'unico degrado che l'utente percepisce come sfocatura. Il fondo della scala è 1,00 pixel interni
+per unità logica, mai meno.
 
 ## 10. `render/starfield.js`
 
@@ -369,9 +379,14 @@ Solo `localStorage`, nessun dato personale esce dal browser. Prefisso chiavi: `c
 export const DEFAULT_SETTINGS = {
   master: 0.8, music: 0.6, sfx: 0.9,
   palette: 'neon', reducedMotion: false, highContrast: false,
-  shake: 1, bloom: 1, scanlines: true, grain: 0.35, trails: 0.8,
-  showFps: false, touchControls: 'auto', difficulty: 'normal', seenTutorial: false
+  shake: 1, bloom: 0.75, scanlines: true, grain: 0.3, trails: 0.6,
+  showFps: false, touchControls: 'auto', renderScale: 'auto',
+  difficulty: 'normale', seenTutorial: false,
 }
+// Allineati al codice il 2026-12-03. bloom/grain/trails erano 1 / 0,35 / 0,80: valori che
+// producevano il velo descritto nel README, sez. 9. 'difficulty' e' in italiano ('normale').
+// Attenzione: cambiare questi default NON cambia nulla per chi ha gia' giocato una volta,
+// perche' loadSettings() consulta i default solo per i campi assenti dall'oggetto salvato.
 export function loadSettings()            // merge con i default, valori fuori range scartati
 export function saveSettings(settings)
 export function resetSettings()

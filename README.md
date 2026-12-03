@@ -38,7 +38,7 @@ Niente immagini, niente file audio, niente librerie: ogni forma è disegnata a v
 canvas e ogni suono è sintetizzato in WebAudio al momento. L'intero gioco è il testo che
 trovi in questa repo.
 
-**Numeri:** 26 moduli JavaScript, ~14.200 righe fra JS e CSS, 0 dipendenze npm,
+**Numeri:** 26 moduli JavaScript, ~14.600 righe fra JS e CSS, 0 dipendenze npm,
 31 effetti sonori e un sequencer a 4 strati, 4 palette, ondate infinite.
 
 ## 2. Le schermate
@@ -448,7 +448,9 @@ fantasma di 0,77 px che a riposo non si vede. La soglia del bloom ne costa 0,3. 
 - 26 moduli, `node --check` pulito dopo ogni modifica.
 
 **NON verificato:**
-- **Come suona.** Il motore genera segnale, ma non ho potuto ascoltarlo.
+- **Come suona.** Il motore audio e' stato verificato a livello di segnale (71 oscillatori e
+  18 sorgenti di rumore creati **e avviati**), ma nessuno l'ha ancora ascoltato: come suoni
+  davvero, musica compresa, resta da giudicare a orecchio.
 - **Gamepad e controlli touch**: nessun dispositivo disponibile. Il codice c'è, non è stato provato.
 - **La giocabilità con un essere umano ai comandi**, a 60 fps reali. Tutte le prove di gioco sono
   simulazioni headless o con nave ferma.
