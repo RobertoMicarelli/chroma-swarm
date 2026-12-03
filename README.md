@@ -9,7 +9,9 @@ ugualmente, con i font di sistema dichiarati come ripiego.
 Costruito interamente con **Claude Code**, in gran parte da agenti in parallelo. Il processo
 è raccontato nella sezione 6, con i numeri e gli errori.
 
-<!-- GIOCA -->
+### ▶ [Gioca ora](https://chroma-swarm.vercel.app)
+
+Si apre nel browser, non c'e' niente da installare.
 
 ![Schermata titolo](schermate/01-titolo.jpg)
 
