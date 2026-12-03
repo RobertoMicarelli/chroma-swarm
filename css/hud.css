@@ -1,0 +1,516 @@
+/* HUD di gioco: griglia a zone sopra il canvas (angoli e bordi liberi, centro sgombro),
+   odometro del punteggio, barra combo, vite, arma, iperspazio, boss, avvisi e banner.
+   Dipende da css/base.css per i token --c-*, i font e le safe area; i nodi li crea js/ui/hud.js.
+   Le animazioni sono attive solo con .hud[data-motion="full"]. */
+
+.hud {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: clamp(6px, 1.2vw, 18px);
+  padding:
+    calc(var(--safe-t) + clamp(8px, 1.8vh, 22px))
+    calc(var(--safe-r) + clamp(10px, 2vw, 28px))
+    calc(var(--safe-b) + clamp(8px, 1.8vh, 22px))
+    calc(var(--safe-l) + clamp(10px, 2vw, 28px));
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hud__zone {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: clamp(4px, 0.9vh, 10px);
+}
+.hud__zone--tl { grid-area: 1 / 1; align-items: flex-start; }
+.hud__zone--tc { grid-area: 1 / 2; align-items: center; }
+.hud__zone--tr { grid-area: 1 / 3; align-items: flex-end; }
+.hud__zone--bl {
+  grid-area: 3 / 1 / 4 / 3;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+
+/* Etichette minute condivise */
+.hud-score__label,
+.hud-row__label,
+.hud-weapon__name,
+.hud-hyper__name,
+.hud-hyper__state {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: clamp(14px, 1.05vw, 14px);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--c-uiDim);
+  white-space: nowrap;
+}
+
+/* --- Punteggio a odometro -------------------------------------------------- */
+
+.hud-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.odo {
+  display: flex;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(26px, 3.6vw, 48px);
+  line-height: 1;
+  color: var(--c-ui);
+  text-shadow: 0 0 0.16em var(--c-uiAccent), 0 0 0.5em var(--c-uiAccent);
+  transform-origin: left center;
+  transition: transform 0.18s ease-out;
+}
+
+.odo__d {
+  position: relative;
+  display: block;
+  width: 0.64em;
+  height: 1em;
+  overflow: hidden;
+}
+
+.odo__cur,
+.odo__next {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1em;
+  text-align: center;
+}
+
+.odo__next {
+  transform: translateY(100%);
+  opacity: 0;
+}
+
+.odo__d.is-lead {
+  color: var(--c-uiDim);
+  opacity: 0.35;
+  text-shadow: none;
+}
+
+.hud-score.is-bump .odo { transform: scale(1.06); }
+
+/* Due coppie di fotogrammi alternate: cambiare nome riavvia il rullo senza leggere il layout. */
+@keyframes odoOutA { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-100%); opacity: 0; } }
+@keyframes odoInA  { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes odoOutB { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-100%); opacity: 0; } }
+@keyframes odoInB  { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+.hud[data-motion="full"] .odo__d.is-roll-a .odo__cur  { animation: odoOutA 0.3s cubic-bezier(0.3, 0.8, 0.3, 1) forwards; }
+.hud[data-motion="full"] .odo__d.is-roll-a .odo__next { animation: odoInA  0.3s cubic-bezier(0.3, 0.8, 0.3, 1) forwards; }
+.hud[data-motion="full"] .odo__d.is-roll-b .odo__cur  { animation: odoOutB 0.3s cubic-bezier(0.3, 0.8, 0.3, 1) forwards; }
+.hud[data-motion="full"] .odo__d.is-roll-b .odo__next { animation: odoInB  0.3s cubic-bezier(0.3, 0.8, 0.3, 1) forwards; }
+
+/* --- Combo ----------------------------------------------------------------- */
+
+.hud-combo {
+  --combo-mix: 0%;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  opacity: 1;
+  transition: opacity 0.25s ease-out, transform 0.18s ease-out, filter 0.25s ease-out;
+  transform-origin: left center;
+}
+.hud-combo.is-idle { opacity: 0.32; }
+.hud-combo.is-bump { transform: scale(1.1); }
+.hud-combo.is-break { filter: saturate(0.2); }
+
+.hud-combo__mult {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(15px, 1.6vw, 21px);
+  letter-spacing: 0.06em;
+  color: var(--c-combo);
+  color: color-mix(in oklab, var(--c-combo), var(--c-uiAccent) var(--combo-mix));
+  text-shadow: 0 0 0.6em currentColor;
+}
+
+.hud-combo__track {
+  width: clamp(92px, 12vw, 168px);
+  height: 6px;
+  border-radius: 3px;
+  background: hsl(0 0% 100% / 0.1);
+  overflow: hidden;
+}
+
+.hud-combo__fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  color: var(--c-combo);
+  color: color-mix(in oklab, var(--c-combo), var(--c-uiAccent) var(--combo-mix));
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+}
+
+/* --- Ondata ---------------------------------------------------------------- */
+
+.hud-wave {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  text-align: center;
+}
+
+.hud-wave__n {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(15px, 1.7vw, 23px);
+  letter-spacing: 0.16em;
+  color: var(--c-ui);
+  text-shadow: 0 0 0.5em var(--c-player);
+}
+
+.hud-wave__name {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: clamp(14px, 1.1vw, 15px);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--c-uiDim);
+}
+
+/* --- Barra del boss -------------------------------------------------------- */
+
+.hud-boss {
+  width: clamp(230px, 36vw, 480px);
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: transform 0.2s ease-out;
+}
+.hud-boss.is-phase { transform: scale(1.04); }
+
+.hud-boss__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+}
+
+.hud-boss__name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(14px, 1.25vw, 17px);
+  letter-spacing: 0.18em;
+  color: var(--c-uiAccent);
+  text-shadow: 0 0 0.6em var(--c-uiAccent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-boss__phases { display: flex; gap: 5px; flex: none; }
+
+.hud-boss__pip {
+  width: 9px;
+  height: 9px;
+  transform: rotate(45deg);
+  border: 1px solid var(--c-uiAccent);
+  opacity: 0.3;
+  transition: opacity 0.25s ease-out, background-color 0.25s ease-out;
+}
+.hud-boss__pip.is-on {
+  opacity: 1;
+  background: var(--c-uiAccent);
+  box-shadow: 0 0 8px var(--c-uiAccent);
+}
+
+.hud-boss__track {
+  position: relative;
+  height: 11px;
+  border: 1px solid hsl(0 0% 100% / 0.24);
+  background: hsl(0 0% 0% / 0.45);
+  overflow: hidden;
+}
+/* Tacche fisse al terzo e ai due terzi: i confini delle tre fasi. */
+.hud-boss__track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(33.333% - 2px),
+    hsl(0 0% 100% / 0.45) calc(33.333% - 2px) 33.333%
+  );
+}
+
+.hud-boss__fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(1);
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--c-uiAccent), var(--c-danger));
+  box-shadow: 0 0 12px var(--c-uiAccent);
+  transition: transform 0.32s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+/* --- Vite e bombe ---------------------------------------------------------- */
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  transition: transform 0.18s ease-out;
+}
+
+.hud-lives,
+.hud-bombs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: clamp(16px, 1.8vw, 26px);
+  transform-origin: right center;
+  transition: transform 0.18s ease-out, filter 0.25s ease-out;
+}
+.hud-lives.is-bump { transform: scale(1.12); }
+.hud-lives.is-extra { filter: brightness(1.6); }
+
+.hud-life {
+  display: block;
+  width: clamp(16px, 1.8vw, 26px);
+  height: clamp(16px, 1.8vw, 26px);
+  flex: none;
+}
+
+.hud-life svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--c-player);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px var(--c-player));
+  transition: stroke 0.15s linear;
+}
+
+.hud.is-hit .hud-life svg {
+  stroke: var(--c-danger);
+  filter: drop-shadow(0 0 7px var(--c-danger));
+}
+
+.hud-bomb {
+  display: block;
+  width: clamp(13px, 1.3vw, 18px);
+  height: clamp(6px, 0.7vw, 9px);
+  flex: none;
+  border-radius: 999px;
+  background: var(--c-gold);
+  box-shadow: 0 0 8px var(--c-gold);
+}
+
+@keyframes lifeLost {
+  from { opacity: 1; transform: scale(1) rotate(0deg); }
+  to   { opacity: 0; transform: scale(1.9) rotate(32deg); }
+}
+@keyframes iconBorn {
+  from { opacity: 0; transform: scale(0.4); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.hud[data-motion="full"] .hud-life.is-lost { animation: lifeLost 0.55s ease-out forwards; }
+.hud[data-motion="full"] .hud-life.is-born,
+.hud[data-motion="full"] .hud-bomb.is-born { animation: iconBorn 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); }
+
+/* --- Arma e iperspazio ----------------------------------------------------- */
+
+.hud-weapon,
+.hud-hyper {
+  width: clamp(158px, 21vw, 252px);
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transform-origin: left bottom;
+  transition: transform 0.18s ease-out;
+}
+.hud-weapon.is-bump { transform: scale(1.06); }
+
+.hud-weapon__head,
+.hud-hyper__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6em;
+}
+
+.hud-weapon__name { color: var(--c-ui); letter-spacing: 0.2em; }
+
+.hud-weapon__lvl {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(14px, 1.2vw, 17px);
+  letter-spacing: 0.12em;
+  color: var(--c-gold);
+  text-shadow: 0 0 0.6em var(--c-gold);
+}
+
+.hud-weapon__track,
+.hud-hyper__track {
+  height: 5px;
+  border-radius: 3px;
+  background: hsl(0 0% 100% / 0.12);
+  overflow: hidden;
+}
+
+.hud-weapon__fill,
+.hud-hyper__fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+.hud-weapon__fill { background: var(--c-gold); box-shadow: 0 0 9px var(--c-gold); }
+.hud-hyper__fill { background: var(--c-player); box-shadow: 0 0 9px var(--c-player); }
+
+/* Arma base: durata illimitata, la barra resta solo come traccia spenta. */
+.hud-weapon.is-permanent .hud-weapon__track { opacity: 0.22; }
+.hud-hyper.is-ready .hud-hyper__state { color: var(--c-player); }
+
+/* --- Avvisi contestuali ---------------------------------------------------- */
+
+.hud-alert {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(14px, 1.45vw, 20px);
+  letter-spacing: 0.2em;
+  padding: 0.22em 0.8em;
+  border: 1px solid currentColor;
+  background: hsl(0 0% 0% / 0.4);
+  text-align: center;
+}
+.hud-alert--danger { color: var(--c-danger); text-shadow: 0 0 0.6em var(--c-danger); }
+.hud-alert--warn { color: var(--c-uiWarn); text-shadow: 0 0 0.6em var(--c-uiWarn); }
+
+@keyframes alertPulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 14px -2px currentColor; }
+  50%      { opacity: 0.45; box-shadow: 0 0 0 0 currentColor; }
+}
+.hud[data-motion="full"] .hud-alert--danger { animation: alertPulse 0.82s ease-in-out infinite; }
+.hud[data-motion="full"] .hud-alert--warn { animation: alertPulse 1.5s ease-in-out infinite; }
+
+/* --- Banner d'ondata ------------------------------------------------------- */
+
+.hud-banner {
+  grid-area: 2 / 1 / 3 / 4;
+  place-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25em;
+  text-align: center;
+  max-width: 92%;
+  opacity: 0;
+}
+
+.hud-banner__title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(30px, 6.4vw, 78px);
+  letter-spacing: 0.1em;
+  line-height: 1.05;
+  color: var(--c-ui);
+  text-shadow:
+    0 0 0.1em var(--c-ui),
+    0 0 0.32em var(--c-uiAccent),
+    0 0 0.9em var(--c-player);
+}
+
+.hud-banner__sub {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: clamp(14px, 1.9vw, 25px);
+  letter-spacing: 0.38em;
+  text-transform: uppercase;
+  color: var(--c-uiDim);
+  text-shadow: 0 0 0.6em var(--c-player);
+}
+
+@keyframes bannerIn {
+  from { opacity: 0; transform: translateY(18px) scale(0.92); letter-spacing: 0.3em; }
+  to   { opacity: 1; transform: translateY(0) scale(1); letter-spacing: 0.1em; }
+}
+@keyframes bannerOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to   { opacity: 0; transform: translateY(-16px) scale(0.96); }
+}
+.hud[data-motion="full"] .hud-banner.is-in { animation: bannerIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.hud[data-motion="full"] .hud-banner.is-out { animation: bannerOut 0.45s ease-in forwards; }
+.hud[data-motion="reduced"] .hud-banner.is-in,
+.hud[data-motion="reduced"] .hud-banner.is-out { opacity: 1; }
+
+/* --- Contatore fps --------------------------------------------------------- */
+
+.hud-fps {
+  grid-area: 3 / 3;
+  justify-self: end;
+  align-self: end;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(14px, 1vw, 14px);
+  letter-spacing: 0.12em;
+  color: var(--c-uiDim);
+  opacity: 0.6;
+}
+
+/* --- Schermi stretti: tutto in fasce orizzontali, centro sempre libero ------ */
+
+@media (max-width: 700px) {
+  .hud {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    gap: 6px;
+  }
+  .hud__zone--tl { grid-area: 1 / 1; }
+  .hud__zone--tr { grid-area: 1 / 2; }
+  .hud__zone--tc { grid-area: 2 / 1 / 3 / 3; }
+  .hud-banner { grid-area: 3 / 1 / 4 / 3; }
+  .hud__zone--bl {
+    grid-area: 4 / 1 / 5 / 3;
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .hud-fps { grid-area: 5 / 2; }
+
+  .hud-weapon,
+  .hud-hyper { width: auto; flex: 1 1 0; }
+  .hud-row__label { display: none; }
+  .hud-wave__name { font-size: 14px; letter-spacing: 0.2em; }
+  .odo { font-size: clamp(22px, 7vw, 32px); }
+  .hud-combo__track { width: clamp(70px, 24vw, 110px); }
+  .hud-boss { width: 100%; }
+}
+
+/* --- Preferenza di sistema: nessuna animazione ----------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .hud *,
+  .hud *::before,
+  .hud *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .hud-banner.is-in,
+  .hud-banner.is-out { opacity: 1; }
+  .odo__next { display: none; }
+}

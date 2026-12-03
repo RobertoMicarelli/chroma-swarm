@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#05020c">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="CHROMA SWARM - sparatutto spaziale neon che fonde Space Invaders, Galaga e Asteroids.">
+<title>CHROMA SWARM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/hud.css">
+<link rel="stylesheet" href="css/ui.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><polygon points='32,6 54,56 32,44 10,56' fill='none' stroke='%23ff2bd6' stroke-width='5' stroke-linejoin='round'/></svg>">
+</head>
+<body>
+<div id="stage">
+  <canvas id="scene" aria-label="Area di gioco" role="img"></canvas>
+  <div id="hud-root" aria-live="polite"></div>
+  <div id="ui-root"></div>
+</div>
+<div id="rotate-hint" hidden>Ruota il dispositivo in orizzontale</div>
+<noscript><p style="color:#fff;font:16px sans-serif;padding:2rem">CHROMA SWARM ha bisogno di JavaScript attivo.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

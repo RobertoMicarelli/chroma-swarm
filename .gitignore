@@ -1,0 +1,14 @@
+# Copie di sicurezza locali: sono la rete sotto le modifiche, non storia del progetto.
+# La storia ora la tiene git. Restano sul disco, fuori dalla repo.
+# Glob e non elenco: durante il lavoro ne nascono di nuove, e un elenco nominale
+# e' gia' vecchio il giorno dopo.
+_backup*/
+*.bak
+
+# Sistema e strumenti
+.DS_Store
+node_modules/
+.vercel
+
+# Il gioco non ha dipendenze: un lockfile qui significherebbe che qualcosa e' cambiato.
+package-lock.json

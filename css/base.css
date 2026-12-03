@@ -1,0 +1,117 @@
+/* Base: reset, stage, canvas, token di colore condivisi con render/palette.js.
+   I token --c-* vengono sovrascritti a runtime da applyPaletteToCSS(). */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+
+:root {
+  --c-bg0: hsl(265 60% 3%);
+  --c-bg1: hsl(275 55% 7%);
+  --c-ui: hsl(0 0% 96%);
+  --c-uiDim: hsl(265 25% 62%);
+  --c-uiAccent: hsl(320 100% 62%);
+  --c-uiWarn: hsl(40 100% 60%);
+  --c-player: hsl(190 100% 60%);
+  --c-combo: hsl(90 100% 60%);
+  --c-danger: hsl(0 100% 62%);
+  --c-gold: hsl(45 100% 62%);
+  --font-display: "Orbitron", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-ui: "Rajdhani", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+}
+
+body {
+  background: var(--c-bg0);
+  color: var(--c-ui);
+  font-family: var(--font-ui);
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(130% 90% at 50% 0%, hsl(275 70% 10%) 0%, hsl(265 60% 3%) 55%, #000 100%);
+}
+
+#scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: auto;
+  cursor: none;
+}
+#stage[data-pointer="visible"] #scene { cursor: crosshair; }
+
+/* I due root degli overlay coprono lo stage; i figli riattivano i puntatori. */
+#hud-root, #ui-root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#ui-root > * { pointer-events: auto; }
+
+/* Utility condivise */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+[hidden] { display: none !important; }
+
+:focus-visible {
+  outline: 3px solid var(--c-uiAccent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+#rotate-hint {
+  position: fixed; inset: 0; display: grid; place-items: center;
+  background: #05020c; z-index: 99; font-family: var(--font-display);
+  font-size: 18px; letter-spacing: .08em; text-align: center; padding: 2rem;
+  color: var(--c-uiAccent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* Post-processing fuori dal canvas.
+   Vignettatura e scanline sono contenuto statico, la grana cambia solo di posizione:
+   come layer CSS il compositore li rasterizza una volta e li riusa, invece di ridipingere
+   milioni di pixel a ogni frame. Stanno fra la scena e l'HUD, che resta nitido sopra.
+   Geometria e colori arrivano da renderer.js (layoutOverlays), perche' seguono il
+   rettangolo di gioco e la palette attiva. */
+.fx-layer,
+.fx-grain {
+  position: absolute;
+  pointer-events: none;
+}
+
+.fx-grain {
+  overflow: hidden;
+  mix-blend-mode: plus-lighter;
+}
+
+/* Sborda di 128 px per lato: la traslazione per frame non deve mai scoprire un bordo. */
+.fx-grain-inner {
+  position: absolute;
+  inset: -128px;
+  background-repeat: repeat;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-grain { display: none; }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "chroma-swarm",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CHROMA SWARM - sparatutto neon: Space Invaders + Galaga + Asteroids. Nessuna dipendenza: 'type: module' serve solo a far validare gli ES module con node --check.",
+  "scripts": {
+    "start": "python3 -m http.server 8123",
+    "check": "find js -name '*.js' -print0 | xargs -0 -n1 node --check"
+  }
+}

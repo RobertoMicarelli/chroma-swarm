@@ -1,0 +1,8 @@
+# Forma allowlist: si ignora tutto alla radice e si riammette solo il sito.
+# Cosi' un file nuovo nella cartella di lavoro non finisce online per distrazione.
+/*
+!index.html
+!css
+!js
+!og-image.jpg
+!vercel.json
